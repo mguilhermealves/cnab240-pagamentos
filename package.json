@@ -1,0 +1,15 @@
+{
+  "name": "cnab240-pagamentos",
+  "version": "1.0.0",
+  "description": "Leitor, validador, gerador de remessa e simulador de retorno CNAB 240 (FEBRABAN) para pagamento de fornecedores. Roda no navegador.",
+  "main": "js/cnab240.js",
+  "files": ["js/cnab240.js"],
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "exemplos": "node scripts/gerar-exemplos.js",
+    "build": "node scripts/build-standalone.js"
+  },
+  "keywords": ["cnab", "cnab240", "febraban", "remessa", "retorno", "pagamento", "fornecedores", "pix", "ted", "boleto"],
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}

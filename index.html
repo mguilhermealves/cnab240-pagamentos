@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CNAB 240 Pagamentos — leitor, validador e gerador</title>
+  <meta name="claude:search" content="Ferramenta para ler, validar e gerar arquivos CNAB 240 de pagamento a fornecedores, no padrão FEBRABAN. Mostra cada linha campo a campo com régua de posições, aponta erros de layout e totais, gera remessas de TED, PIX e crédito em conta e simula o retorno do banco. Visual limpo com abas, tabelas e linhas coloridas por campo.">
+  <meta name="description" content="Leia, valide e gere arquivos CNAB 240 de pagamento a fornecedores (segmentos A e B, TED, PIX e crédito em conta). Tudo roda no navegador.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-inner">
+      <div class="marca">
+        <span class="logo" aria-hidden="true">240</span>
+        <div>
+          <h1>CNAB 240 · Pagamentos</h1>
+          <p class="sub">Leitor, validador, gerador de remessa e simulador de retorno. O arquivo não sai do seu computador.</p>
+        </div>
+      </div>
+      <button id="tema" class="btn-icone" type="button" title="Alternar tema claro/escuro" aria-label="Alternar tema">◐</button>
+    </div>
+    <nav class="abas" role="tablist">
+      <button role="tab" class="aba ativa" data-aba="leitor">Ler arquivo</button>
+      <button role="tab" class="aba" data-aba="gerador">Gerar remessa</button>
+      <button role="tab" class="aba" data-aba="retorno">Simular retorno</button>
+      <button role="tab" class="aba" data-aba="sobre">Layout</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- LEITOR -->
+    <section id="aba-leitor" class="painel ativo">
+      <div class="entrada">
+        <label class="drop" id="drop">
+          <input type="file" id="arquivo" accept=".rem,.ret,.txt,.cnab,.240,.REM,.RET,.TXT,*/*">
+          <strong>Solte o arquivo aqui</strong> ou clique para escolher
+          <span class="dica">.rem, .ret, .txt: remessa ou retorno CNAB 240</span>
+        </label>
+        <div class="entrada-acoes">
+          <button type="button" class="btn" id="btn-colar">Colar conteúdo</button>
+          <button type="button" class="btn" id="btn-exemplo-rem">Exemplo de remessa</button>
+          <button type="button" class="btn" id="btn-exemplo-ret">Exemplo de retorno</button>
+        </div>
+        <div id="colar-box" class="colar" hidden>
+          <textarea id="colar-texto" spellcheck="false" placeholder="Cole aqui as linhas do arquivo CNAB 240"></textarea>
+          <button type="button" class="btn primario" id="btn-ler-colado">Ler</button>
+        </div>
+      </div>
+
+      <div id="resultado" hidden>
+        <div id="resumo" class="resumo"></div>
+        <div id="problemas"></div>
+        <div class="subabas">
+          <button class="subaba ativa" data-sub="linhas">Linhas</button>
+          <button class="subaba" data-sub="pagamentos">Pagamentos</button>
+          <label class="filtro"><input type="checkbox" id="so-problemas"> Só linhas com problema</label>
+        </div>
+        <div id="sub-linhas" class="leitor-grid">
+          <div class="lista-linhas" id="lista-linhas"></div>
+          <div class="detalhe" id="detalhe"><p class="vazio">Escolha uma linha para ver campo a campo.</p></div>
+        </div>
+        <div id="sub-pagamentos" hidden>
+          <div class="tabela-wrap"><table class="tabela" id="tabela-pagamentos"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GERADOR -->
+    <section id="aba-gerador" class="painel">
+      <form id="form-gerador" autocomplete="off">
+        <fieldset>
+          <legend>Banco e empresa pagadora</legend>
+          <div class="grade">
+            <label class="c2">Banco
+              <select id="g-banco-sel"></select>
+            </label>
+            <label>Código <input id="g-banco" name="banco" maxlength="3" inputmode="numeric" required></label>
+            <label class="c2">Nome do banco no arquivo <input id="g-nomeBanco" name="nomeBanco" maxlength="30"></label>
+            <label class="c2">CNPJ/CPF da empresa <input name="inscricao" inputmode="numeric" required></label>
+            <label class="c3">Razão social <input name="nome" maxlength="30" required></label>
+            <label class="c2">Convênio <input name="convenio" maxlength="20"></label>
+            <label>Agência <input name="agencia" maxlength="5" inputmode="numeric" required></label>
+            <label class="cdv">DV <input name="dvAgencia" maxlength="1"></label>
+            <label>Conta <input name="conta" maxlength="12" inputmode="numeric" required></label>
+            <label class="cdv">DV <input name="dvConta" maxlength="1"></label>
+          </div>
+          <details>
+            <summary>Endereço e parâmetros do arquivo</summary>
+            <div class="grade">
+              <label class="c3">Logradouro <input name="logradouro" maxlength="30"></label>
+              <label>Número <input name="numero" maxlength="5" inputmode="numeric"></label>
+              <label class="c2">Complemento <input name="complemento" maxlength="15"></label>
+              <label class="c2">Cidade <input name="cidade" maxlength="20"></label>
+              <label>CEP <input name="cep" maxlength="9" inputmode="numeric"></label>
+              <label class="cdv">UF <input name="uf" maxlength="2"></label>
+              <label>NSA <input name="nsa" value="1" inputmode="numeric" maxlength="6"></label>
+              <label class="c2">Tipo de serviço
+                <select name="tipoServico">
+                  <option value="20">20 · Pagamento a fornecedores</option>
+                  <option value="98">98 · Pagamentos diversos</option>
+                  <option value="30">30 · Pagamento de salários</option>
+                </select>
+              </label>
+              <label>Versão arquivo <input name="versaoArquivo" value="103" maxlength="3" inputmode="numeric"></label>
+              <label>Versão lote <input name="versaoLote" value="046" maxlength="3" inputmode="numeric"></label>
+              <label class="c3">Mensagem do lote <input name="mensagem" maxlength="40"></label>
+            </div>
+          </details>
+        </fieldset>
+
+        <fieldset>
+          <legend>Pagamentos</legend>
+          <div class="barra">
+            <button type="button" class="btn" id="g-add">+ Pagamento</button>
+            <button type="button" class="btn" id="g-exemplo">Preencher com exemplo</button>
+            <label class="btn">Importar CSV <input type="file" id="g-csv" accept=".csv,.txt" hidden></label>
+            <button type="button" class="btn" id="g-modelo">Baixar modelo CSV</button>
+            <button type="button" class="btn" id="g-limpar">Limpar</button>
+          </div>
+          <p class="dica">Pagamentos com a mesma forma vão para o mesmo lote. Chave PIX de telefone no formato +5511999999999.</p>
+          <div class="tabela-wrap">
+            <table class="tabela editavel" id="g-tabela">
+              <thead>
+                <tr>
+                  <th>#</th><th>Forma</th><th>Favorecido</th><th>CPF/CNPJ</th><th>Banco</th><th>Agência</th><th>DV</th>
+                  <th>Conta</th><th>DV</th><th>Chave PIX</th><th>Valor (R$)</th><th>Data pgto.</th><th>Seu número</th><th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </fieldset>
+
+        <div class="barra fim">
+          <button type="submit" class="btn primario">Gerar remessa</button>
+        </div>
+      </form>
+      <div id="g-saida"></div>
+    </section>
+
+    <!-- RETORNO -->
+    <section id="aba-retorno" class="painel">
+      <fieldset>
+        <legend>1 · Remessa de origem</legend>
+        <div class="barra">
+          <button type="button" class="btn" id="r-usar-leitor">Usar o arquivo aberto no leitor</button>
+          <label class="btn">Escolher remessa <input type="file" id="r-arquivo" hidden></label>
+          <span id="r-origem" class="dica"></span>
+        </div>
+      </fieldset>
+      <fieldset id="r-cenario" disabled>
+        <legend>2 · Cenário</legend>
+        <div class="cenarios">
+          <label><input type="radio" name="r-modo" value="sucesso" checked> Todos efetivados (00)</label>
+          <label><input type="radio" name="r-modo" value="agendado"> Todos agendados (BD)</label>
+          <label><input type="radio" name="r-modo" value="rejeitar"> Todos rejeitados com
+            <select id="r-codigo"></select></label>
+          <label><input type="radio" name="r-modo" value="aleatorio"> Aleatório, rejeitando
+            <input id="r-pct" type="number" min="0" max="100" value="30" class="mini">%</label>
+        </div>
+        <div class="barra"><button type="button" class="btn" id="r-aplicar">Aplicar cenário à tabela</button></div>
+        <p class="dica">Você pode ajustar a ocorrência de cada pagamento na tabela antes de gerar.</p>
+        <div class="tabela-wrap"><table class="tabela" id="r-tabela"></table></div>
+        <div class="barra fim"><button type="button" class="btn primario" id="r-gerar">Gerar retorno</button></div>
+      </fieldset>
+      <div id="r-saida"></div>
+    </section>
+
+    <!-- SOBRE -->
+    <section id="aba-sobre" class="painel">
+      <div class="texto">
+        <h2>Estrutura de um arquivo CNAB 240 de pagamentos</h2>
+        <p>Toda linha tem 240 posições. O tipo de registro fica na posição 8 e, nos detalhes, o segmento fica na posição 14.</p>
+        <pre class="estrutura">0  Header de arquivo
+├─ 1  Header de lote (uma forma de lançamento por lote)
+│  ├─ 3  Segmento A: pagamento (favorecido, conta, valor, data)
+│  ├─ 3  Segmento B: CPF/CNPJ, endereço ou chave PIX
+│  └─ ...
+├─ 5  Trailer de lote (qtd. de registros + soma dos valores)
+└─ 9  Trailer de arquivo (qtd. de lotes + qtd. de registros)</pre>
+        <h3>Formas de lançamento mais usadas</h3>
+        <table class="tabela compacta">
+          <tr><th>Código</th><th>Forma</th><th>Câmara (seg. A, 18-20)</th></tr>
+          <tr><td>01</td><td>Crédito em conta no mesmo banco</td><td>000</td></tr>
+          <tr><td>41</td><td>TED para outra titularidade</td><td>018</td></tr>
+          <tr><td>43</td><td>TED para a mesma titularidade</td><td>018</td></tr>
+          <tr><td>45</td><td>PIX transferência</td><td>009</td></tr>
+        </table>
+        <h3>Como a validação funciona</h3>
+        <ul>
+          <li><b>Erro:</b> quebra o layout. Linha fora de 240, numérico com letra, data impossível, totais do trailer errados, sequência fora de ordem.</li>
+          <li><b>Aviso:</b> pode ser aceito pelo banco, mas merece conferência. Código fora da tabela FEBRABAN, CPF/CNPJ com dígito inválido, brancos FEBRABAN preenchidos.</li>
+        </ul>
+        <h3>Atenção às variações por banco</h3>
+        <p>Esta ferramenta segue o layout padrão FEBRABAN (versão de arquivo 103 / lote 046). Cada banco publica seu próprio manual e alguns campos mudam, principalmente no segmento B do PIX, nos códigos de finalidade e nas ocorrências próprias. Os layouts ficam declarados em <code>js/cnab240.js</code>, então dá para ajustar um campo sem mexer no resto do código.</p>
+        <p class="dica">Os exemplos usam dados fictícios. Não use arquivos gerados aqui em produção sem homologar com o seu banco.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <span>Código aberto (MIT). Nada é enviado para servidores: leitura e geração acontecem no navegador.</span>
+  </footer>
+
+  <script src="js/cnab240.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
